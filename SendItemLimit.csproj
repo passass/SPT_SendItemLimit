@@ -14,14 +14,20 @@
 	<TarkovDir>E:\EscapeFromTarkov\</TarkovDir>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Package|AnyCPU'">
+    <DefineConstants>$(DefineConstants);RELEASE</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
-    <Compile Remove="Resources\db\CustomQuestZones\**" />
-    <Content Remove="Resources\db\CustomQuestZones\**" />
-    <EmbeddedResource Remove="Resources\db\CustomQuestZones\**" />
-    <None Remove="Resources\db\CustomQuestZones\**" />
+    <Content Remove="settings.json" />
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="settings.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Text.Json" Version="11.0.1" />
     <PackageReference Include="SPTarkov.Common" Version="4.1.2" />
     <PackageReference Include="SPTarkov.DI" Version="4.1.2" />
     <PackageReference Include="SPTarkov.Reflection" Version="4.1.2" />

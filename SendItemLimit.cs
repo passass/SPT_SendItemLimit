@@ -1,27 +1,21 @@
 ﻿using System.Reflection;
-using System.Security.Principal;
-using FikaServer.API;
-using FikaServer.Controllers;
 using FikaServer.Models.Fika.SendItem;
 using FikaServer.Models.Fika.WebSocket.Notifications;
 using FikaServer.WebSockets;
-using Spectre.Console;
 using SPTarkov.Common.Models.Logging;
 using SPTarkov.DI.Annotations;
 using SPTarkov.Reflection.Patching;
 using SPTarkov.Server.Core.DI;
-using SPTarkov.Server.Core.Extensions;
 using SPTarkov.Server.Core.Helpers.Items;
 using SPTarkov.Server.Core.Helpers.Server;
 using SPTarkov.Server.Core.Models.Common;
-using SPTarkov.Server.Core.Models.Eft.Common.Tables;
 using SPTarkov.Server.Core.Models.Eft.ItemEvent;
 using SPTarkov.Server.Core.Models.Eft.Ws;
 using SPTarkov.Server.Core.Models.Spt.Mod;
 using SPTarkov.Server.Core.Routers;
 using SPTarkov.Server.Core.Servers;
-using SPTarkov.Server.Core.Services.Locales;
 using SPTarkov.Server.Core.Utils;
+using Path = System.IO.Path;
 using Range = SemanticVersioning.Range;
 
 namespace SendItemLimit;
@@ -40,9 +34,10 @@ public record ModMetadata : IModMetadata
     {
     };
     public bool? IsBundleMod { get; init; } = false;
-    public string? License { get; init; } = "MIT";
+    public string License { get; init; } = "MIT";
     public bool HasPrepatcher { get; init; } = false;
 }
+
 
 public sealed record Svc(
     ISptLogger<MainSendItemLimit> Logger,
@@ -51,8 +46,8 @@ public sealed record Svc(
     ItemHelper ItemHelper,
     NotificationWebSocket NotificationWebSocket,
     NotificationSendHelper NotificationSendHelper,
-    LocaleService localeService,
-    HttpResponseUtil HttpResponseUtil);
+    HttpResponseUtil HttpResponseUtil,
+    JsonUtil JsonUtil);
 
 [Injectable(TypePriority = OnLoadOrder.PostLoad + 4)]
 public class MainSendItemLimit(
@@ -62,21 +57,22 @@ public class MainSendItemLimit(
     ItemHelper itemHelper,
     NotificationWebSocket notificationWebSocket,
     NotificationSendHelper notificationSendHelper,
-    LocaleService localeService,
+    JsonUtil jsonUtil,
     HttpResponseUtil httpResponseUtil
 ) : IOnLoad
 {
     public static MainSendItemLimit? Instance;
     public Svc Services { get; } = new(
         logger, eventOutputHolder, saveServer, itemHelper,
-        notificationWebSocket, notificationSendHelper, localeService, httpResponseUtil);
+        notificationWebSocket, notificationSendHelper, httpResponseUtil, jsonUtil);
     public MailHistoryReader? mailHistoryReader;
-    public int SendItemMaxLimit = 50;
+    public Settings settings = new();
     public Task OnLoadAsync(CancellationToken cancellationToken)
     {
         Instance = this;
         mailHistoryReader = new();
 
+        settings = SettingsLoader.LoadSettings(jsonUtil, settings);
 
         var controller = new SendItemControllerOverride();
         controller.Enable();
@@ -115,7 +111,7 @@ public sealed class SendItemControllerOverride: AbstractPatch
             receiverProfileId
         );
         var totalOccupiedSlots = thisMessageItemsSize + allMessagesItemsSize;
-        var limit = instance.SendItemMaxLimit;
+        var limit = instance.settings.SendItemMaxLimit;
 
 
 
@@ -135,7 +131,7 @@ public sealed class SendItemControllerOverride: AbstractPatch
                             EventIdentifier = new()
                         });
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
                     instance.Services.Logger.Error("error");
                 }
