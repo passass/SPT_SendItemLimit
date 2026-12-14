@@ -1,0 +1,36 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>SendItemLimit</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <OutputType>Library</OutputType>
+    <Version>2.0.3</Version>
+    <PathMap>$(MSBuildProjectDirectory)=SendItemLimit</PathMap>
+    <!-- The two lines below will set the output path for the binaries -->
+    <AssemblyName>SendItemLimit</AssemblyName>
+
+	<TarkovDir>E:\EscapeFromTarkov\</TarkovDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="Resources\db\CustomQuestZones\**" />
+    <Content Remove="Resources\db\CustomQuestZones\**" />
+    <EmbeddedResource Remove="Resources\db\CustomQuestZones\**" />
+    <None Remove="Resources\db\CustomQuestZones\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SPTarkov.Common" Version="4.1.2" />
+    <PackageReference Include="SPTarkov.DI" Version="4.1.2" />
+    <PackageReference Include="SPTarkov.Reflection" Version="4.1.2" />
+    <PackageReference Include="SPTarkov.Server.Core" Version="4.1.2" />
+  </ItemGroup>
+  
+  <ItemGroup>
+    <Reference Include="FikaServer">
+      <HintPath>$(TarkovDir)SPT_Runtime\user\mods\fika-server\FikaServer.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>
